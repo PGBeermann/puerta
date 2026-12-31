@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Puerta basculante</title>
+<meta name="claude:search" content="Calculadora y simulador de una puerta de garaje basculante con brazo y riel vertical. Se escriben la altura, la separación del pivote, la holgura y el peso, y muestra las medidas x e y, el movimiento animado, un plano acotado y el contrapeso. Vista lateral a color, pensada para celular.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17403d">
+<meta name="description" content="Diseño de puerta de garaje basculante: medidas, simulación, plano y contrapeso.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101a19);--ink:light-dark(#12211f,#eaf3f1);--soft:light-dark(#4b5f5c,#a9bdb9);--deep:#17403d;--field:light-dark(#eef3f0,#1a2927);--line:light-dark(#839693,#6d827e);--arm:light-dark(#c63d17,#ff7a50);--out:light-dark(#c5e4e6,#1d4347);--in:light-dark(#f4dcae,#4a3b1f);--door:light-dark(#17403d,#d8ebe7);--rail:light-dark(#5a6b69,#9db1ad);--c:light-dark(#0b6b8f,#6cc7e8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+h1,h2{margin:0;line-height:1.15;text-wrap:balance}h2{font-size:22px;margin:0 0 12px}
+button{font:inherit;font-weight:600;min-height:48px;border-radius:10px;border:0;padding:0 18px;background:var(--deep);color:#fff;cursor:pointer}
+:focus-visible{outline:3px solid var(--arm);outline-offset:2px}
+main{max-width:640px;margin:auto}section{padding:18px 16px 8px}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--deep);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:8px}
+header h1{font-size:21px;flex:1}header button{min-height:44px;padding:0 12px;background:#ffffff24;font-size:15px}
+#splash,#bye{position:fixed;inset:0;z-index:9;background:var(--deep);color:#fff;display:grid;place-content:center;justify-items:center;text-align:center;gap:16px;padding:24px;transition:opacity .4s}
+#splash.off{opacity:0;pointer-events:none}#splash svg{width:150px}#splash b,#bye b{font-size:30px;line-height:1.1}#splash span{color:#c9dedb}
+</style>
+<div id="splash"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 14V108" stroke="#8fb3ae" stroke-width="4"/><path d="M26 86L94 34" stroke="#fff" stroke-width="11" stroke-linecap="round"/><path d="M60 14L77 47" stroke="#ff7a50" stroke-width="6"/><circle cx="60" cy="14" r="6" fill="#ff7a50"/><circle cx="60" cy="60" r="6" fill="#6cc7e8"/></svg><b>Puerta basculante</b><span>Dr. Pedro González Beermann-Unachi</span></div>
+<div id="bye" hidden><b>Hasta pronto</b><span>Tus medidas quedaron guardadas. Ya puedes cerrar la aplicación.</span><button id="back" style="background:#fff;color:#17403d">Volver</button></div>
+<header><h1>Puerta basculante</h1><button id="install" hidden>Instalar</button><button id="exit">Salir</button></header>
+<main>
+<section id="sim" style="padding:0">
+<style>
+#scene{display:block;width:100%;height:auto}.lab{font-size:13px;font-weight:600;fill:var(--ink)}
+.xy{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--field)}.xy div{padding:12px 16px}.xy div+div{border-left:1px solid var(--field)}
+.xy b{display:block;font-size:34px;line-height:1.1}.ctl{padding:14px 16px 0;display:grid;gap:12px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--arm)}
+.row{display:flex;justify-content:space-between;gap:12px}
+</style>
+<svg id="scene" viewBox="0 0 360 312" role="img" aria-label="Vista lateral de la puerta en movimiento"></svg>
+<div class="xy"><div>Brazo x<b class="num" id="ox" style="color:var(--arm)"></b></div><div>Tramo y<b class="num" id="oy" style="color:var(--c)"></b></div></div>
+<div class="ctl">
+<div><div class="row"><label for="deg">Apertura</label><strong class="num" id="odeg"></strong></div><input type="range" id="deg" min="0" max="90" step="1"></div>
+<div class="row" style="align-items:center"><span>Paso libre ahora: <strong class="num" id="ofree"></strong></span><button id="play">Abrir</button></div>
+</div>
+</section>
+<section id="plan" hidden>
+<style>#sheet{background:#fff;border:1px solid var(--line)}#sheet svg{display:block;width:100%;height:auto}#dl{width:100%;margin-top:12px}</style>
+<h2>Plano acotado</h2><div id="sheet"></div><button id="dl">Descargar plano (PNG)</button><p id="dlmsg" aria-live="polite"></p>
+</section>
+<section id="shop" hidden>
+<style>dl{margin:0}dl div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--field)}dt{color:var(--soft)}dd{margin:0;font-weight:700;text-align:right;white-space:nowrap}#shop ul{padding-left:20px}#shop li{margin:6px 0}</style>
+<h2>Medidas de taller</h2><dl id="cuts" class="num"></dl>
+<h2 style="margin-top:28px">Contrapeso</h2><dl id="cw" class="num"></dl>
+<h2 style="margin-top:28px">Antes de construir</h2>
+<ul><li>x e y se miden entre centros de pernos. Suma el material sobrante en los extremos del brazo.</li><li>El contrapeso supone que el centro de gravedad está en el rodillo C, con cable directo (1:1) y sin fricción.</li><li>Instala un seguro en posición abierta y un sistema anticaída por si falla un cable.</li><li>La aplicación calcula geometría y equilibrio, no la resistencia de pernos, brazos ni anclajes.</li></ul>
+</section>
+<section id="data">
+<style>form{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}form label{display:block;font-size:15px;color:var(--soft)}form input{width:100%;height:48px;font:inherit;font-weight:600;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:4px}form input[aria-invalid=true]{border:2px solid var(--arm)}#err{grid-column:1/-1;margin:0;color:var(--arm);font-weight:600}.note{color:var(--soft);font-size:14px}#warn{background:var(--arm);color:light-dark(#fff,#101a19);padding:12px;border-radius:10px;font-weight:600}</style>
+<h2>Datos de la puerta</h2>
+<p id="warn" aria-live="polite" hidden></p>
+<form id="f" novalidate>
+<div><label for="H">Altura (cm)</label><input id="H" type="number" inputmode="decimal" min="150" max="350" step="any" aria-describedby="err"></div>
+<div><label for="e">Pivote a riel, e (cm)</label><input id="e" type="number" inputmode="decimal" min="0" max="20" step="any" aria-describedby="err"></div>
+<div><label for="g">Holgura al piso (cm)</label><input id="g" type="number" inputmode="decimal" min="0" max="10" step="any" aria-describedby="err"></div>
+<div><label for="t">Espesor (cm)</label><input id="t" type="number" inputmode="decimal" min="1" max="15" step="any" aria-describedby="err"></div>
+<div><label for="P">Peso de la puerta (kg)</label><input id="P" type="number" inputmode="decimal" min="5" max="400" step="any" aria-describedby="err"></div>
+<div style="align-self:end"><button type="button" id="reset" style="width:100%">Restablecer</button></div>
+<p id="err" aria-live="polite"></p>
+</form>
+<p class="note">El peso inicial de 40 kg es un ejemplo: cámbialo por el peso real.</p>
+</section>
+<p style="text-align:center;color:var(--soft);font-size:14px;padding:0 16px">Dr. Pedro González Beermann-Unachi</p>
+</main>
+<style>nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}nav button{background:none;color:var(--soft);border-radius:0;min-height:60px;padding:0;border-top:4px solid transparent}nav button[aria-pressed=true]{color:var(--ink);border-color:var(--arm)}</style>
+<nav aria-label="Secciones"><button data-v="sim">Simulador</button><button data-v="plan">Plano</button><button data-v="shop">Taller</button></nav>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='puerta-basculante-v1',framed=self!==top;
+const DEF={H:200,e:5,g:1,t:4,P:40},NAMES={H:'La altura',e:'La separación e',g:'La holgura',t:'El espesor',P:'El peso'};
+let S={...DEF,deg:45},timer=0,installEvt=null;
+const n=(v,d=1)=>v.toLocaleString('es-PA',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:false}).replace('.',',');
+const ok=(k,v)=>Number.isFinite(v)&&v>=+$(k).min&&v<=+$(k).max;
+try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in DEF)if(ok(k,o[k]))S[k]=o[k];if(o.deg>=0&&o.deg<=90)S.deg=o.deg}catch(_){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}};
+
+function geo(){
+  const h=S.H/2,y=h*h/(2*(h-S.e)),x=y-S.e;
+  const at=d=>{const a=d*Math.PI/180,s=Math.sin(a),c=Math.cos(a),
+    C=S.g+S.H-Math.sqrt(Math.max(0,x*x-(y*s-S.e)**2))-y*c;
+    return{C,A:[y*s,C+y*c],T:[h*s,C+h*c],B:[-h*s,C-h*c],low:C-h*c-S.t/2*s}};
+  let min=1e9;for(let d=0;d<=90;d+=.25)min=Math.min(min,at(d).low);
+  return{h,x,y,at,min};
+}
+function scene(G){
+  const k=250/(S.H+S.g),X=v=>180+v*k*.98,Y=v=>286-v*k,p=G.at(S.deg),L=(a,b)=>`x1="${X(a[0])}" y1="${Y(a[1])}" x2="${X(b[0])}" y2="${Y(b[1])}"`;
+  let tr='';for(let d=0;d<=90;d+=3){const q=G.at(d).B;tr+=`${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)} `}
+  const F=[S.e,S.H+S.g];
+  $('scene').innerHTML=`<path fill="var(--out)" d="M0 0H180V286H0z"/><path fill="var(--in)" d="M180 0H360V286H180z"/><path fill="var(--rail)" d="M0 286H360V312H0z"/>
+<text class="lab" x="12" y="24">Afuera</text><text class="lab" x="348" y="24" text-anchor="end">Adentro</text>
+<line x1="180" x2="180" y1="${Y(F[1])-14}" y2="286" stroke="var(--rail)" stroke-width="4"/>
+<polyline points="${tr}" fill="none" stroke="var(--door)" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
+<line ${L(p.B,p.T)} stroke="var(--door)" stroke-width="${Math.max(5,S.t*k)}"/>
+<line ${L([0,p.C],p.A)} stroke="var(--c)" stroke-width="3"/><line ${L(F,p.A)} stroke="var(--arm)" stroke-width="5" stroke-linecap="round"/>
+<circle cx="180" cy="${Y(p.C)}" r="7" fill="var(--c)" stroke="var(--bg)" stroke-width="2"/><circle cx="${X(p.A[0])}" cy="${Y(p.A[1])}" r="5" fill="var(--bg)" stroke="var(--arm)" stroke-width="3"/><circle cx="${X(F[0])}" cy="${Y(F[1])}" r="6" fill="var(--arm)" stroke="var(--bg)" stroke-width="2"/>`;
+  $('ox').textContent=n(G.x)+' cm';$('oy').textContent=n(G.y)+' cm';$('odeg').textContent=S.deg+'°';$('deg').value=S.deg;
+  $('ofree').textContent=n(Math.max(0,p.low),0)+' cm';if(!timer)$('play').textContent=S.deg>45?'Cerrar':'Abrir';
+}
+function plan(G){
+  const k=250/S.H,h=G.h,ink='#12211f',arm='#c63d17',blue='#0b6b8f';
+  const T=(x,y,s,o='')=>`<text x="${x}" y="${y}" font-size="13" fill="${ink}" ${o}>${s}</text>`;
+  const V=(x,a,b,s,c=ink)=>{const m=(a+b)/2;return`<path d="M${x} ${a}V${b}M${x-4} ${a}h8M${x-4} ${b}h8" stroke="${c}" fill="none"/><text x="${x+9}" y="${m+4}" font-size="13" font-weight="700" fill="${c}">${s}</text>`};
+  const Hh=(y,a,b,s,c=ink)=>`<path d="M${a} ${y}H${b}M${a} ${y-4}v8M${b} ${y-4}v8" stroke="${c}" fill="none"/><text x="${(a+b)/2}" y="${y-9}" text-anchor="middle" font-size="13" font-weight="700" fill="${c}">${s}</text>`;
+  const dot=(x,y,c)=>`<circle cx="${x}" cy="${y}" r="5" fill="${c}" stroke="#fff"/>`;
+  const w=Math.max(6,S.t*k),top=62,bot=top+250,fl=bot+S.g*k,yc=top+h*k,ya=yc-G.y*k,rx=150,fx=rx+S.e*k;
+  const oy=440,ofl=oy+(S.H+S.g)*k,ox=180,a=ox+G.y*k;
+  const W=360,HH=Math.ceil(ofl+78);
+  return{W,HH,s:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${HH}" font-family="Arial,sans-serif" role="img" aria-label="Plano lateral acotado, puerta cerrada y abierta"><rect width="${W}" height="${HH}" fill="#fff"/>
+${T(16,28,'Cerrada (cotas en cm)','font-weight="700"')}
+<path d="M16 ${fl}H344" stroke="${ink}" stroke-width="2"/>
+<rect x="${rx-w/2}" y="${top}" width="${w}" height="250" fill="#d5e3e0" stroke="${ink}"/><path d="M${rx} ${top-14}V${fl}" stroke="${ink}" stroke-dasharray="6 4"/>
+<path d="M${fx} ${top}L${rx} ${ya}" stroke="${arm}" stroke-width="4"/>${dot(fx,top,arm)}${dot(rx,ya,arm)}${dot(rx,yc,blue)}
+${T(fx+10,top-8,'F','font-weight="700"')}${T(rx-28,ya+5,'A','font-weight="700"')}${T(rx-28,yc+5,'C','font-weight="700"')}
+${V(48,top,bot,'H '+n(S.H))}
+${V(200,top,ya,n(h-G.y)+' (borde a A)')}${V(200,ya,yc,'y = '+n(G.y),blue)}${V(200,yc,bot,n(h))}
+${T(16,376,'Abierta','font-weight="700"')}
+${Hh(oy-28,ox-h*k,ox,n(h))}${Hh(oy-28,ox,a,'y '+n(G.y),blue)}${Hh(oy-28,a,ox+h*k,n(h-G.y))}
+<rect x="${ox-125}" y="${oy-w/2}" width="250" height="${w}" fill="#d5e3e0" stroke="${ink}"/><path d="M${ox} ${oy+w/2}V${ofl}" stroke="${ink}" stroke-dasharray="6 4"/>
+<path d="M${ox+S.e*k} ${oy}H${a}" stroke="${arm}" stroke-width="4"/>${dot(ox,oy,blue)}${dot(ox+S.e*k,oy,arm)}${dot(a,oy,arm)}
+${T(ox-20,oy+26,'C','font-weight="700"')}${T(ox+S.e*k+6,oy+26,'F','font-weight="700"')}${T(a-4,oy+26,'A','font-weight="700"')}
+<text x="${ox+18}" y="${oy+48}" font-size="13" font-weight="700" fill="${arm}">Brazo F–A: x = ${n(G.x)}</text>
+${V(ox+20,oy+64,ofl,'')}${T(ox+30,oy+150,'Eje a '+n(S.H+S.g)+' del piso')}
+<path d="M16 ${ofl}H344" stroke="${ink}" stroke-width="2"/>${T(55,oy+26,'Afuera')}
+${T(16,ofl+24,`e (riel a F) = ${n(S.e)}   holgura = ${n(S.g)}   espesor = ${n(S.t)}`)}
+${T(16,ofl+44,'F: pivote fijo   A: articulación   C: rodillo en el riel')}
+${T(16,ofl+64,'Dr. Pedro González Beermann-Unachi')}</svg>`};
+}
+const rows=a=>a.map(([t,d])=>`<div><dt>${t}</dt><dd>${d}</dd></div>`).join('');
+function render(){
+  const G=geo();scene(G);$('sheet').innerHTML=plan(G).s;
+  $('cuts').innerHTML=rows([['Brazos, 2 piezas (x)',n(G.x)+' cm'],['Perno A, desde el borde superior',n(G.h-G.y)+' cm'],['Rodillo C, desde el borde superior',n(G.h)+' cm'],['Pivote F, altura desde el piso',n(S.H+S.g)+' cm'],['Pivote F, hacia adentro del riel',n(S.e)+' cm'],['Rodillo en el riel, del piso',`${n(G.h+S.g)} a ${n(S.H+S.g)} cm`],['Salida máxima hacia afuera',n(G.h)+' cm'],['Paso libre con la puerta abierta',n(S.H+S.g-S.t/2)+' cm']]);
+  $('cw').innerHTML=rows([['Contrapeso total',n(S.P)+' kg'],['En cada lado',n(S.P/2)+' kg'],['Tensión en cada cable, en equilibrio',n(S.P/2*9.8,0)+' N'],['Descenso del contrapeso',n(G.h)+' cm']]);
+  const w=[];if(G.min<0)w.push(`El borde inferior roza el piso: aumenta la holgura al menos ${n(-G.min+.5)} cm.`);if(S.e===0)w.push('Con e = 0 el brazo queda alineado al cerrar y puede trabarse. Usa unos 5 cm.');
+  $('warn').hidden=!w.length;$('warn').textContent=w.join(' ');
+}
+function fill(){for(const k in DEF){$(k).value=S[k];$(k).removeAttribute('aria-invalid')}$('err').textContent=''}
+for(const k in DEF)$(k).addEventListener('input',()=>{
+  const v=$(k).value===''?NaN:+$(k).value;
+  if(ok(k,v)){S[k]=v;$(k).removeAttribute('aria-invalid');save();render()}else $(k).setAttribute('aria-invalid','true');
+  const bad=Object.keys(DEF).find(j=>$(j).hasAttribute('aria-invalid'));
+  $('err').textContent=bad?`${NAMES[bad]} debe estar entre ${$(bad).min} y ${$(bad).max}. Se mantiene el último valor válido.`:'';
+});
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('reset').onclick=()=>{Object.assign(S,DEF);fill();save();render()};
+const stop=()=>{cancelAnimationFrame(timer);timer=0};
+$('deg').addEventListener('input',()=>{stop();S.deg=+$('deg').value;save();scene(geo())});
+$('play').onclick=()=>{
+  if(timer){stop();scene(geo());return}
+  const G=geo(),from=S.deg,to=from>45?0:90,t0=performance.now(),dur=matchMedia('(prefers-reduced-motion:reduce)').matches?1:2600*Math.abs(to-from)/90;
+  $('play').textContent='Detener';
+  const step=t=>{const u=Math.max(0,Math.min(1,(t-t0)/dur)),q=u*u*(3-2*u);S.deg=Math.round(from+(to-from)*q);if(u>=1)timer=0;scene(G);if(u<1)timer=requestAnimationFrame(step);else save()};
+  timer=requestAnimationFrame(step);
+};
+const tabs=[...document.querySelectorAll('nav button')];
+function show(v){tabs.forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===v);$(b.dataset.v).hidden=b.dataset.v!==v});scrollTo(0,0)}
+tabs.forEach(b=>b.onclick=()=>show(b.dataset.v));
+$('dl').onclick=()=>{
+  const p=plan(geo()),img=new Image(),fail=()=>$('dlmsg').textContent='No se pudo generar la imagen. Intenta de nuevo.';
+  img.onerror=fail;
+  img.onload=()=>{const c=document.createElement('canvas');c.width=p.W*4;c.height=p.HH*4;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    c.toBlob(b=>{if(!b)return fail();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='plano-puerta-basculante.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('dlmsg').textContent='Plano generado.'},'image/png')};
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(p.s.replace('<svg ',`<svg width="${p.W*4}" height="${p.HH*4}" `));
+};
+$('exit').onclick=()=>{stop();save();$('bye').hidden=false;$('back').focus();try{close()}catch(_){}};
+$('back').onclick=()=>{$('bye').hidden=true;scene(geo())};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('install').hidden=false});
+$('install').onclick=async()=>{if(!installEvt)return;installEvt.prompt();await installEvt.userChoice;installEvt=null;$('install').hidden=true};
+addEventListener('appinstalled',()=>$('install').hidden=true);
+if(framed){$('dl').hidden=$('exit').hidden=true}
+else if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+fill();render();show('sim');
+setTimeout(()=>{$('splash').classList.add('off');setTimeout(()=>$('splash').hidden=true,450)},1300);
+}
+</script>
+</body>
+</html>
